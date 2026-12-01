@@ -37,6 +37,8 @@ inbox는 hook 모드가 애매한 충돌을 미뤄두는 곳이라, 대화형 �
 python3 ~/.claude/skills/archive-me/scripts/extract_transcript.py <transcript.jsonl>
 ```
 이미 처리한 줄 이후만 출력된다 (compact 후 /clear처럼 같은 세션이 두 번 들어와도 중복 처리 안 됨).
+맨 앞 `[DATE]`는 출력된 발화의 첫날과 마지막 날(로컬 날짜, 하루면 하나)이다. "알게 된 날"은 실행한 날이 아니라 이 날짜로 쓴다.
+여러 날에 걸친 세션에서 발화한 날을 알 수 없으면 마지막 날을 쓴다 (날짜가 없어 훅이 추정해서 적은 적이 있음).
 `[COMPACT-SUMMARY]` 블록은 대화 압축 때 Claude가 쓴 요약이라 `직접` 출처로 쓰지 않는다. 단 그 안의
 "All user messages"에 그대로 인용된 사용자 메시지는 사용자 발화로 본다 (요약문이 `[USER]`로 섞여 들어와 구분이 필요했음).
 출력이 비어 있으면 Step 5의 `--mark`만 하고 종료한다.

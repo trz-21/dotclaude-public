@@ -9,6 +9,7 @@
 """
 import json
 import sys
+from datetime import datetime
 from pathlib import Path
 
 STATE = Path.home() / ".claude/me/.state.json"
@@ -32,6 +33,14 @@ def text_of(content):
     return ""
 
 
+def local_date(ts):
+    """UTC timestamp(…Z)를 로컬 날짜로. 없거나 형식이 다르면 None"""
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone().date().isoformat()
+    except (AttributeError, ValueError):
+        return None
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -51,6 +60,7 @@ def main():
 
     start = 0 if "--all" in flags else state.get(key, 0)
     out = []
+    dates = []  # 출력하는 발화의 로컬 날짜
     for raw in lines[start:]:
         try:
             d = json.loads(raw)
@@ -60,6 +70,7 @@ def main():
             continue
         t = d.get("type")
         msg = d.get("message") or {}
+        before = len(out)
         if t == "user":
             if isinstance(msg.get("content"), list) and any(
                 b.get("type") == "tool_result" for b in msg["content"]
@@ -77,6 +88,15 @@ def main():
             txt = text_of(msg.get("content")).strip()
             if txt:
                 out.append(("CLAUDE", txt))
+        if len(out) > before:
+            day = local_date(d.get("timestamp"))
+            if day:
+                dates.append(day)
+
+    # 발화가 없으면 출력도 비어 있어야 한다 (훅 워커·SKILL.md가 빈 출력으로 판단)
+    if dates:
+        first, final = min(dates), max(dates)
+        print(f"[DATE] {first if first == final else f'{first} ~ {final}'}\n")
 
     turn_end = [False] * len(out)  # 다음 사용자 발화 전(또는 맨 끝) 마지막 응답
     last = True
