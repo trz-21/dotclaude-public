@@ -5,6 +5,10 @@ description: 맥 HSTracker 커스텀 빌드(종족 버그 수정, 세션 패널 
 
 # HSTracker 커스텀 빌드 업데이트
 
+> **2026-12-06부터 공식 최신 앱을 쓴다(커스텀 중단).** 3.7.1 커스텀 앱에 1.105 엔진만 넣었더니, 엔진이 새로 요구하는 입력(`GrowingOozeCounter`·`ImmuneWhileAttacking`·`TotalDamageTaken`)을 3.7.1 코드가 보내지 않아 수액·Old God 판 예측이 크게 빗나갔다. 사용자는 공식 최신 버전만 유지하고, 문제가 생기면 `HearthSim/HSTracker`에 이슈를 올리기로 했다. `auto-update.sh`를 공식 앱 방식으로 바꿨다. 새 릴리스를 받아 HearthSim 서명을 확인하고 바로 설치한 뒤 세션 패널을 끄고 BGCompanion 입력을 점검한다. Sparkle 자동 설치도 켰다(`SUAutomaticallyUpdate=1`). "업데이트됐어" 같은 말에는 auto-update 로그에 `done: official <버전>`이나 `installed (by Sparkle)`가 있는지 보고, 공식 앱이 최신인지(로그 첫 줄에 `.1`이 없는지) 확인한다. 아직 안 돌았으면 `~/HSTracker-backup/auto-update.sh`를 한 번 실행하고, `GAVE UP`이 있으면 그 실행 폴더의 로그로 원인을 본다. 아래 1~2절의 커스텀 절차는 사용자가 커스텀으로 돌아가자고 할 때만 쓴다(옛 스크립트 `auto-update.sh.bak-custom-20261206`). 직전 커스텀 앱은 `~/HSTracker-backup/HSTracker-installed-3.7.1-4063.1.app`에 있다.
+>
+> 점수·전적: 공식 3.7.6부터 세션 패널에 로비 상대 순위 목록(Leaderboard Ratings, `show_session_recap_leaderboard_ratings`)이 있고, 내 MMR과 최근 게임도 원래 있다. 공식 패널은 게임 창 안에만 놓인다. 사용자가 게임 창 안 패널은 참을 수 없다고 해서 공식 패널을 끄고 보조 창(BGCompanion)을 만들었다(2026-12-06). 보조 창이 비거나 이상하다는 말에는 README의 BGCompanion 절을 보고, 공식 앱 업데이트로 `BgsLastGames.json` 형식이나 lobby_players 캐시가 바뀌었는지 먼저 확인한다.
+
 `/Applications/HSTracker.app`은 공식 앱이 아니라 수정을 넣어 직접 만든 앱이다(임시 서명). 공식 업데이트나 재설치는 이 앱을 덮어써서 수정이 모두 사라진다. 수정 내용은 다음과 같다.
 
 1. 종족 버그 수정. 맥 HSTracker(3.1.10~)가 Power.log의 CARDRACE 이름값을 0으로 파싱해 Bob's Buddy의 모든 하수인 종족이 INVALID가 되고, 현신(크툰·이샤라즈)이 시뮬에서 안 깨어나 오예측이 난다.
@@ -64,7 +68,7 @@ pgrep -lf "Sparkle|Updater" || echo clean
 ## 진행 규칙
 
 - HSTracker는 게임 중이어도 묻지 않고 바로 껐다 켠다. 사용자가 두 번 직접 허락했고, 기다리느라 늦어지는 쪽을 더 싫어한다. 하스스톤 자체를 끄는 것은 해당하지 않는다.
-- 공식 레포에 PR이나 이슈를 올리지 않는다(사용자가 올리지 말라고 했다).
+- 공식 앱에 문제가 생기면 `HearthSim/HSTracker`에 이슈를 올린다(2026-12-06 사용자 결정, 이전의 "올리지 않는다" 규칙을 대체). 올리기 전에 초안을 사용자에게 보여 준다. PR은 꺼져 있다.
 - 소스가 다시 공개되면 README의 "새 버전이 나왔을 때" 절차와 옛 스크립트 `auto-update.sh.bak-build-20261114`를 쓴다.
 - 손으로 고친 방법이 다음에도 통할 만하면 `auto-update.sh`에도 반영하고, 반영 전에 `--force`로 리허설한다.
 - 앱 안 Sparkle 자동 설치는 `SUAutomaticallyUpdate=false`로 꺼 두었다. 새 빌드 번호를 공식보다 높게(`.1`) 두는 이유는 Sparkle이 같은 버전을 다시 권하지 않게 하려는 것이다.
