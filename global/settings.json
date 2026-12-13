@@ -40,7 +40,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "fable",
   "hooks": {
     "SessionStart": [
       {
@@ -87,6 +87,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inbox.sh clear 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -95,7 +104,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify-question.sh 2>/dev/null || true",
+            "command": "~/.claude/hooks/inbox.sh question 2>/dev/null || true",
             "timeout": 5
           }
         ]
@@ -107,7 +116,50 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/notify-question.sh 2>/dev/null || true",
+            "command": "~/.claude/hooks/inbox.sh question 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "idle_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inbox.sh idle 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inbox.sh done 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inbox.sh running 2>/dev/null || true",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inbox.sh tool 2>/dev/null || true",
             "timeout": 5
           }
         ]

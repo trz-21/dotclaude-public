@@ -54,11 +54,14 @@ git -C <공개 레포> config user.email "$(gh api user -q .id)+<GitHub 사용�
 ~/.claude/dotclaude/source/bin/setup-env.sh
 ```
 마지막에 나오는 "직접 해야 할 일"을 사용자와 하나씩 처리한다.
-- Homebrew 패키지: `setup/brew.txt`에 적힌 것 중 없는 것만 설치한다 (손으로 관리하는 목록). terminal-notifier 알림 권한은 사용자가 시스템 설정에서 직접 켠다.
+- Homebrew 패키지: `setup/brew.txt`에 적힌 것 중 없는 것만 설치한다 (손으로 관리하는 목록).
 - `<SET_ME>`가 있는 MCP 서버: 필요한 비밀 값을 사용자에게 받아 `claude mcp add-json`으로 추가한다. 비밀 값은 레포나 파일에 쓰지 않는다.
 - HTTP MCP 서버의 OAuth 로그인: 사용자가 Claude Code 안에서 `/mcp`로 직접 한다.
 - claude.ai 커넥터(`claude mcp list`에 `claude.ai ...`로 보이는 것)는 같은 계정으로 로그인하면 따라온다. 설치할 필요 없다.
 - 기록 파일: `setup/plugins.json`, `setup/mcp.json` (동기화가 매번 갱신)
+
+- 메뉴바 앱: `menubar/build.sh`로 빌드·설치한다 (`~/Applications/ClaudeInbox.app`, 로그인 때 자동 실행). 지울 때는 `menubar/build.sh --uninstall`.
+  항목을 처음 누를 때 나오는 iTerm 제어 허용 창은 사용자가 직접 허용한다. 훅은 `global/settings.json`의 Stop·UserPromptSubmit·PostToolUse·SessionEnd·PreToolUse·Notification 에 걸린 `inbox.sh`.
 
 ### 5. 훅 확인
 
@@ -93,6 +96,7 @@ git -C <공개 레포> config user.email "$(gh api user -q .id)+<GitHub 사용�
 | 세션 시작 | 빠진 링크 생성, 일반 파일로 바뀐 링크 복구 (변경분은 레포로) | `install.sh --repair` |
 | 세션 시작 | 훅이 무인으로 한 일 중 새로 확인할 게 있으면 한 줄 알림 (`/hook-review`로 처리), 7일 무인 실행 비용이 $10 넘으면 같이 알림 | `hooks/hook-digest.py` |
 | 세션 종료·compact | transcript를 대기열에 넣고, 24시간마다 대기열 전체로 archive-me → improve-skills를 한 번씩 실행. 실패한 세션은 대기열에 남아 다음에 재시도 | `hooks/session-close.sh` |
+| 실행 중·답변 완료·질문 대기 | 세션 상태를 메뉴바에 개수로 표시 (파란 점 세 개 = 실행 중, 초록 체크 = 안 본 답변, 주황 물음표 = 안 본 질문·승인 대기). 답변·질문은 그 iTerm 탭을 보면 사라진다 | `hooks/inbox.sh` + 메뉴바 앱 `menubar/` |
 | 세션 종료 | 원본: 원격 변경 받기 → 새 스킬·훅 스크립트·메모리 흡수 → 프로젝트 `.claude` 미러 → 플러그인·MCP 기록 → 사용 기록 누적 → 커밋·푸시 | `bin/sync.sh` |
 | 세션 종료 | 공개 사본: 원본에서 다시 만들기 → 유출 검사 → 커밋·푸시 | `bin/export.py` |
 | 7일마다 | 오래 안 쓴 항목 판단 후 `archive/`로 이동 | `bin/archive-review.py` |

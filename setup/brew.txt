@@ -2,4 +2,3 @@
 # 패키지<TAB>쓰는 곳
 jq	훅·동기화 스크립트 전반
 fzf	shell/claude.zsh (ccd·ccr 목록 선택)
-terminal-notifier	hooks/notify-question.sh (누르면 iTerm 이 열리는 알림)
