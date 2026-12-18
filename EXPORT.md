@@ -55,7 +55,7 @@
 | `setup/brew.txt` | 그대로 (검토함) | 환경 셋업 스크립트가 설치할 Homebrew 패키지 목록(jq, fzf)과 쓰는 곳 |
 | `setup/mcp.json` | 가려서 공개 | 전역·프로젝트별로 쓰는 MCP 서버(Notion, Figma, Sentry, Datadog, Gmail 등) 연결 설정 목록 |
 | `setup/plugins.json` | 가려서 공개 | 새 환경 셋업 때 설치할 플러그인 마켓플레이스와 플러그인 목록 |
-| `shell` | 가려서 공개 | 최근 사용 빈도순으로 폴더를 골라 Claude Code를 실행하는 ccd, 전체 폴더의 지난 세션을 검색해 이어가는 ccr 쉘 함수와 세션 목록 스크립트 |
+| `shell` | 가려서 공개 | Claude Code 세션을 fzf로 고르는 쉘 함수 모음: 자주 쓴 폴더를 골라 바로 실행(ccd)하거나, 모든 폴더의 지난 세션을 제목·본문으로 검색해 이어가기(ccr) |
 | `skills/_shared` | 가려서 공개 | 스킬이 코드를 수정할 때 git worktree로 격리하는 공통 절차 |
 | `skills/ad-reply` | 가려서 공개 | 커뮤니티 서비스 광고 메일함에 온 문의를 유형별 규칙에 따라 분류하고, 발송 없이 Gmail 답장 초안만 만드는 스킬 |
 | `skills/archive-me` | 그대로 (검토함) | 세션에서 드러난 사용자 정보를 분류 체계에 따라 개인 아카이브에 저장하고 CLAUDE.md 인덱스를 다시 만드는 스킬(대화형·transcript·훅 모드) |

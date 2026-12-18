@@ -2,7 +2,7 @@
 
 # ccd: 최근 30일 Claude Code 사용 빈도순으로 폴더를 골라 실행
 #   ccd          목록에서 선택
-#   ccd 키워드    검색어로 바로 선택 (하나만 맞으면 즉시 실행)
+#   ccd blog      검색어로 바로 선택 (하나만 맞으면 즉시 실행)
 #   ccd -c       선택 후 그 폴더의 마지막 대화 이어서 (-c/-r 등 옵션은 claude에 전달)
 #   ~/.claude-dirs 에 적은 폴더는 기록이 없어도 목록 아래쪽에 항상 표시
 ccd() {
@@ -27,7 +27,7 @@ ccd() {
   ) || return
   local dir="${sel#*$'\t'}"
   dir="${dir/#\~/$HOME}"
-  cd "$dir" && claude --dangerously-skip-permissions "${opts[@]}"
+  cd "$dir" && claude --dangerously-skip-permissions --chrome "${opts[@]}"
 }
 
 # ccr: 모든 폴더의 지난 세션을 최근순으로 골라 이어가기 (그 폴더로 이동 후 --resume)
@@ -44,5 +44,5 @@ ccr() {
           --delimiter=$'\t' --with-nth=1,2,3 --nth=2,3 --query="$query" \
           --preview="python3 -I $py --preview {4}" --preview-window=right,45%,wrap) || return
   local sid=$(cut -f4 <<< "$sel") dir=$(cut -f5 <<< "$sel")
-  cd "$dir" && claude --dangerously-skip-permissions --resume "$sid"
+  cd "$dir" && claude --dangerously-skip-permissions --chrome --resume "$sid"
 }
