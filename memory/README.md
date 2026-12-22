@@ -10,5 +10,6 @@ masked-3/
 masked-4/
 masked-5/
 masked-6/
+masked-7/
 HOME-Desktop-stock/
 ```
