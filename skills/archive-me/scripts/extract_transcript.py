@@ -33,6 +33,19 @@ def text_of(content):
     return ""
 
 
+def queued_user_text(d):
+    """작업 도중 보낸 사용자 메시지 본문. 아니면 빈 문자열 (task-notification 등은 제외)
+
+    Claude가 일하는 중에 보낸 메시지는 type "user"가 아니라 "attachment"(queued_command) 줄로 저장된다.
+    """
+    a = d.get("attachment") or {}
+    if d.get("type") != "attachment" or a.get("type") != "queued_command" or a.get("commandMode") != "prompt":
+        return ""
+    if (a.get("origin") or {}).get("kind", "human") != "human":
+        return ""
+    return text_of(a.get("prompt")).strip()
+
+
 def local_date(ts):
     """UTC timestamp(…Z)를 로컬 날짜로. 없거나 형식이 다르면 None"""
     try:
@@ -88,6 +101,10 @@ def main():
             txt = text_of(msg.get("content")).strip()
             if txt:
                 out.append(("CLAUDE", txt))
+        elif t == "attachment":
+            txt = queued_user_text(d)
+            if txt:
+                out.append(("USER", txt))
         if len(out) > before:
             day = local_date(d.get("timestamp"))
             if day:

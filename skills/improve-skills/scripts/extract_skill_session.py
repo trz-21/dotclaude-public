@@ -34,6 +34,19 @@ def texts(content):
     return ""
 
 
+def queued_user_text(d):
+    """작업 도중 보낸 사용자 메시지 본문. 아니면 빈 문자열 (task-notification 등은 제외)
+
+    Claude가 일하는 중에 보낸 메시지는 type "user"가 아니라 "attachment"(queued_command) 줄로 저장된다.
+    """
+    a = d.get("attachment") or {}
+    if d.get("type") != "attachment" or a.get("type") != "queued_command" or a.get("commandMode") != "prompt":
+        return ""
+    if (a.get("origin") or {}).get("kind", "human") != "human":
+        return ""
+    return texts(a.get("prompt")).strip()
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -74,6 +87,11 @@ def main():
             txt = texts(content).strip()
             if txt:
                 flow.append(("CLAUDE", txt))  # 길이는 끝에서 위치를 보고 정한다
+            continue
+
+        queued = queued_user_text(d)
+        if queued:
+            flow.append(f"[USER] {queued}")
             continue
 
         if t != "user":
