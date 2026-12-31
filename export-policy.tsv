@@ -19,6 +19,8 @@ me	redact
 # ccd 고정 폴더 목록은 개인 경로라 비공개
 global/claude-dirs	redact
 memory	redact
+# 팀 비공개 플러그인용 훅
+hooks/plugin-close.py	exclude
 bin	copy
 prompts	copy
 .githooks	copy

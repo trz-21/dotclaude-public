@@ -96,6 +96,7 @@ git -C <공개 레포> config user.email "$(gh api user -q .id)+<GitHub 사용�
 | 세션 시작 | 빠진 링크 생성, 일반 파일로 바뀐 링크 복구 (변경분은 레포로) | `install.sh --repair` |
 | 세션 시작 | 훅이 무인으로 한 일 중 새로 확인할 게 있으면 한 줄 알림 (`/hook-review`로 처리), 7일 무인 실행 비용이 $10 넘으면 같이 알림 | `hooks/hook-digest.py` |
 | 세션 종료·compact | transcript를 대기열에 넣고, 24시간마다 대기열 전체로 archive-me → improve-skills를 한 번씩 실행. 실패한 세션은 대기열에 남아 다음에 재시도 | `hooks/session-close.sh` |
+| 세션 종료·compact | 팀 플러그인 스킬을 쓴 세션만 따로 모아 24시간마다 검토하고, 고칠 점을 팀 플러그인 레포에 PR로 올린다 (머지는 `/hook-review`에서 사람이). 머지된 새 버전은 이 기기에 설치. 로그 `~/.claude/hooks/plugin-close.log`, 기록 `hooks/plugin-runs/` | `hooks/plugin-close.py` (공개 사본에는 없음) |
 | 실행 중·답변 완료·질문 대기 | 세션 상태를 메뉴바에 개수로 표시 (파란 점 세 개 = 실행 중, 초록 체크 = 안 본 답변, 주황 물음표 = 안 본 질문·승인 대기). 답변·질문은 그 iTerm 탭을 보면 사라진다 | `hooks/inbox.sh` + 메뉴바 앱 `menubar/` |
 | 세션 종료 | 원본: 원격 변경 받기 → 새 스킬·훅 스크립트·메모리 흡수 → 프로젝트 `.claude` 미러 → 플러그인·MCP 기록 → 사용 기록 누적 → 커밋·푸시 | `bin/sync.sh` |
 | 세션 종료 | 공개 사본: 원본에서 다시 만들기 → 유출 검사 → 커밋·푸시 | `bin/export.py` |
@@ -103,7 +104,7 @@ git -C <공개 레포> config user.email "$(gh api user -q .id)+<GitHub 사용�
 
 - **흡수**: `~/.claude/skills|agents|commands/`에 실제 폴더로 새로 생긴 것, `~/.claude/hooks/` 바로 아래의 `*.sh`·`*.py`,
   `~/.claude/projects/*/memory`를 원본 레포로 옮기고 링크로 바꾼다.
-  `skills/synced/`(claude.ai 스킬 동기화)와 `hooks/`의 실행 기록(`hook.log`, `runs/`, `state/`)은 건드리지 않는다.
+  `skills/synced/`(claude.ai 스킬 동기화)와 `hooks/`의 실행 기록(`hook.log`, `plugin-close.log`, `runs/`, `plugin-runs/`, `state/`)은 건드리지 않는다.
 - **쉘 함수** (`shell/`): Claude Code 관련 쉘 함수(`ccd`·`ccr`)는 `shell/claude.zsh`에 두고 `~/.zshrc`가 source 한다.
   `install.sh`(설치·dry-run 때만)가 `~/.zshrc`에 source 한 줄이 없으면 넣는다. 함수를 고칠 때는 레포의 `shell/claude.zsh`를 고친다.
   `ccd` 고정 폴더 목록은 `global/claude-dirs`(→ `~/.claude-dirs`, 비공개). `.zshrc` 전체는 이 레포가 관리하지 않는다.
