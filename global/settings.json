@@ -67,6 +67,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/plugin-close.py",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionEnd": [
@@ -94,6 +103,15 @@
             "type": "command",
             "command": "~/.claude/hooks/inbox.sh clear 2>/dev/null || true",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/plugin-close.py",
+            "timeout": 10
           }
         ]
       }

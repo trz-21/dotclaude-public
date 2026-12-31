@@ -6,7 +6,8 @@
   hook-digest.py --mark    지금까지를 확인한 것으로 기록
 
 읽는 것: ~/.claude/hooks/hook.log, ~/.claude/skills/.history/{CHANGELOG,PENDING}.md,
-        비용은 ~/.claude/hooks/runs/*/*/{meta.json,stream.jsonl}, ~/.claude/dotclaude-runs/*/cost.json
+        비용은 ~/.claude/hooks/{runs,plugin-runs}/*/*/{meta.json,stream.jsonl}, ~/.claude/dotclaude-runs/*/cost.json
+        팀 플러그인 훅(plugin-close.py)의 ~/.claude/hooks/plugin-runs/*/*/result.json, state/plugin-close/{open-pr,notion}.json
 상태:    ~/.claude/hooks/state/hook-review.json  {"seen_at": "YYYY-MM-DD HH:MM:SS", "pending": [제목, ...]}
 """
 import glob
@@ -25,6 +26,9 @@ HIST = f"{HOME}/.claude/skills/.history"
 CHANGELOG = f"{HIST}/CHANGELOG.md"
 PENDING = f"{HIST}/PENDING.md"
 RUNS = f"{HOOKS}/runs"
+PLUGIN_RUNS = f"{HOOKS}/plugin-runs"
+PLUGIN_PR = f"{HOOKS}/state/plugin-close/open-pr.json"
+PLUGIN_NOTION = f"{HOOKS}/state/plugin-close/notion.json"
 OTHER_RUNS = f"{HOME}/.claude/dotclaude-runs"
 SCRIPT = "~/.claude/hooks/session-close.sh"
 
@@ -132,7 +136,7 @@ def costs(days=COST_DAYS):
     """최근 days일 무인 실행 비용 → {종류: [횟수, 달러]}"""
     since = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
     out = {}
-    for run in glob.glob(f"{RUNS}/*/*/"):
+    for run in glob.glob(f"{RUNS}/*/*/") + glob.glob(f"{PLUGIN_RUNS}/*/*/"):
         at, usd = run_cost(run.rstrip("/"))
         if at and at >= since:
             kind = os.path.basename(os.path.dirname(run.rstrip("/")))
@@ -149,6 +153,32 @@ def costs(days=COST_DAYS):
             c[0] += 1
             c[1] += d.get("usd") or 0
     return out
+
+
+def parse_plugin(seen_at):
+    """팀 플러그인 훅 결과: 확인 이후 새로 생긴 실행들과 열려 있는 PR.
+    실패는 다음 실행이 같은 세션을 다시 처리하므로, 뒤에 성공한 실행이 있으면 뺀다"""
+    runs = []
+    for f in sorted(glob.glob(f"{PLUGIN_RUNS}/*/*/result.json")):
+        try:
+            r = json.loads(read(f))
+        except ValueError:
+            continue
+        if r.get("status") in ("pr", "proposal", "blocked", "failed"):
+            runs.append({**r, "run": os.path.dirname(f)})
+        elif r.get("status") == "none":
+            runs.append({**r, "run": None})
+    last_ok = max((r["at"] for r in runs if r["status"] != "failed"), default="")
+    new = [r for r in runs if r["run"] and r["at"] > seen_at and not (r["status"] == "failed" and r["at"] < last_ok)]
+    try:
+        opened = json.loads(read(PLUGIN_PR)).get("open", [])
+    except ValueError:
+        opened = []
+    try:
+        notion = [c for c in json.loads(read(PLUGIN_NOTION)) if c.get("status") == "pending"]
+    except ValueError:
+        notion = []
+    return {"new": new, "open": opened, "notion": notion}
 
 
 def parse_pending():
@@ -173,6 +203,7 @@ def collect(all_items=False):
         "mods": [m for m in mods if m["at"] > seen_at],
         "fails": [f for f in fails if f["at"] > seen_at],
         "pending": pending,
+        "plugin": parse_plugin(seen_at),
     }
 
 
@@ -182,12 +213,13 @@ def hook():
         return
     d = collect()
     new_pending = [p for p in d["pending"] if p["new"]]
-    stale = d["pending"] and (
+    plugin = d["plugin"]
+    stale = (d["pending"] or plugin["open"] or plugin["notion"]) and (
         not d["seen_at"]
         or datetime.strptime(d["seen_at"], "%Y-%m-%d %H:%M:%S") < datetime.now() - timedelta(days=REMIND_DAYS)
     )
     week = sum(usd for _, usd in costs().values())
-    if not (d["mods"] or d["fails"] or new_pending or stale or week > COST_ALERT_USD):
+    if not (d["mods"] or d["fails"] or new_pending or plugin["new"] or stale or week > COST_ALERT_USD):
         return
     parts = []
     if d["mods"]:
@@ -201,6 +233,15 @@ def hook():
         if n := sum(p["priority"] for p in d["pending"]):
             extra.append(f"⚠️우선 {n}")
         parts.append(f"확인 대기 {len(d['pending'])}건" + (f"({', '.join(extra)})" if extra else ""))
+    if plugin["open"]:
+        parts.append(f"팀 플러그인 PR {len(plugin['open'])}건 머지 대기")
+    if plugin["notion"]:
+        parts.append(f"노션 수정안 {len(plugin['notion'])}건")
+    for status, label in (("proposal", "제안만"), ("blocked", "검사에 걸림"), ("failed", "실패")):
+        if n := sum(r["status"] == status for r in plugin["new"]):
+            parts.append(f"팀 플러그인 {label} {n}건")
+    if not parts and plugin["new"]:  # PR 이 그새 머지·닫힘
+        parts.append("팀 플러그인 새 소식")
     if week > COST_ALERT_USD:
         parts.append(f"무인 실행 {COST_DAYS}일 ${week:.2f}")
     print(json.dumps({"systemMessage": "🔧 훅 리포트: " + " · ".join(parts) + " → /hook-review"}, ensure_ascii=False))
@@ -261,7 +302,18 @@ def fail_reason(run):
     return err[-1][:200] if err else "알 수 없음"
 
 
+def refresh_plugin_prs():
+    """열린 PR 상태는 하루 한 번만 갱신되므로 리포트 때 새로 확인한다. 실패하면 마지막 기록을 쓴다"""
+    script = f"{HOOKS}/plugin-close.py"
+    if os.path.exists(script):
+        try:
+            subprocess.run([sys.executable, script, "--refresh"], capture_output=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            pass
+
+
 def report(all_items):
+    refresh_plugin_prs()
     d = collect(all_items)
     out = [f"# 훅 리포트 (마지막 확인: {d['seen_at'] or '없음'}{', 전체 보기' if all_items else ''})", ""]
 
@@ -293,9 +345,26 @@ def report(all_items):
         tags = (["새"] if p["new"] else []) + (["⚠️우선"] if p["priority"] else [])
         out.append(f"{i}. {p['title']} — 근거 {p['evidence']}회" + (f" [{', '.join(tags)}]" if tags else ""))
 
+    out += ["", f"## 4. 팀 플러그인 (머지 대기 PR {len(d['plugin']['open'])}건, 노션 수정안 {len(d['plugin']['notion'])}건, 새 실행 {len(d['plugin']['new'])}건)"]
+    for p in d["plugin"]["open"]:
+        out.append(f"- 열린 PR: {p['title']} — {p['url']}")
+    for c in d["plugin"]["notion"]:
+        out += [f"- 노션 수정안 `{c['id']}`: 「{c.get('page')}」 {c.get('section') or ''} — {c.get('what')}", f"  - 근거: {c.get('why')}"]
+    for r in d["plugin"]["new"]:
+        label = {"pr": "PR 에 올림", "proposal": "파일 수정 없이 제안만", "blocked": "검사에 걸려 올리지 않음", "failed": "실패 (다음 실행 때 재시도)"}[r["status"]]
+        out += ["", f"### {r['at']} — {label}", f"- 실행 기록: `{r['run']}` (diff 는 `changes.diff`)"]
+        if r.get("pr"):
+            out.append(f"- PR: {r['pr']}")
+        if r.get("reason"):
+            out.append(f"- 사유: {r['reason']}")
+        for key, name in (("changes", "스킬 수정"), ("scripts", "스크립트 제안"), ("held", "판단 필요")):
+            for c in (r.get("report") or {}).get(key, []):
+                where = c.get("skill") or c.get("page") or c.get("file")
+                out.append(f"- [{name}] {where + ': ' if where else ''}{c.get('what')} — 근거: {c.get('why')}")
+
     c = costs()
     total = sum(usd for _, usd in c.values())
-    out += ["", f"## 4. 최근 {COST_DAYS}일 무인 실행 비용 (${total:.2f}, 알림 기준 ${COST_ALERT_USD})"]
+    out += ["", f"## 5. 최근 {COST_DAYS}일 무인 실행 비용 (${total:.2f}, 알림 기준 ${COST_ALERT_USD})"]
     for kind, (n, usd) in sorted(c.items(), key=lambda x: -x[1][1]):
         out.append(f"- {kind}: {n}회 ${usd:.2f}")
     if not c:
